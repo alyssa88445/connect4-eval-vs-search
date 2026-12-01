@@ -13,4 +13,5 @@ IMMEDIATE_WINS = [
 # (name, move_string, expected 0-indexed columns) - player to move has no win but MUST block.
 FORCED_BLOCKS = [
     ("block vertical three", "12121", [0]),
+    ("block horizontal three at the edge", "11223", [3]),
 ]
