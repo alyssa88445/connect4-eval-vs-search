@@ -1,0 +1,47 @@
+OVERALL SCORE (mean over all games played)
+budget        random        mcts   alphabeta          td
+100            0.027       0.313       0.780       0.880
+1000           0.007       0.390       0.737       0.867
+10000          0.000       0.543       0.667       0.790
+100000         0.000       0.577       0.663       0.760
+
+HEAD-TO-HEAD @ 100 nodes  (row's score vs column; n games per cell)
+                  random        mcts   alphabeta          td
+random                 -       0.080       0.000       0.000
+mcts               0.920           -       0.020       0.000
+alphabeta          1.000       0.980           -       0.360
+td                 1.000       1.000       0.640           -
+(n = 50 games per pair)
+
+HEAD-TO-HEAD @ 1000 nodes  (row's score vs column; n games per cell)
+                  random        mcts   alphabeta          td
+random                 -       0.020       0.000       0.000
+mcts               0.980           -       0.110       0.080
+alphabeta          1.000       0.890           -       0.320
+td                 1.000       0.920       0.680           -
+(n = 50 games per pair)
+
+HEAD-TO-HEAD @ 10000 nodes  (row's score vs column; n games per cell)
+                  random        mcts   alphabeta          td
+random                 -       0.000       0.000       0.000
+mcts               1.000           -       0.440       0.190
+alphabeta          1.000       0.560           -       0.440
+td                 1.000       0.810       0.560           -
+(n = 50 games per pair)
+
+HEAD-TO-HEAD @ 100000 nodes  (row's score vs column; n games per cell)
+                  random        mcts   alphabeta          td
+random                 -       0.000       0.000       0.000
+mcts               1.000           -       0.440       0.290
+alphabeta          1.000       0.560           -       0.430
+td                 1.000       0.710       0.570           -
+(n = 50 games per pair)
+
+MEAN SECONDS PER MOVE
+budget        random        mcts   alphabeta          td
+100           0.0000      0.0003      0.0009      0.0012
+1000          0.0000      0.0034      0.0079      0.0100
+10000         0.0000      0.0369      0.0617      0.0843
+100000        0.0000      0.4218      0.5221      0.7299
+
+wrote plots to results/
