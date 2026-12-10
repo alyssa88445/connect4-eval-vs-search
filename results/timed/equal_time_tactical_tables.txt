@@ -1,0 +1,27 @@
+OVERALL SCORE (mean over all games played)
+budget          mcts   alphabeta          tdmcts|rollout=tactical
+0.01           0.357       0.607       0.757       0.280
+0.1            0.360       0.540       0.627       0.473
+
+HEAD-TO-HEAD @ 0.01 s/move  (row's score vs column; n games per cell)
+                    mcts   alphabeta          tdmcts|rollout=tactical
+mcts                   -       0.260       0.230       0.580
+alphabeta          0.740           -       0.330       0.750
+td                 0.770       0.670           -       0.830
+mcts|rollout=tactical       0.420       0.250       0.170           -
+(n = 50 games per pair)
+
+HEAD-TO-HEAD @ 0.1 s/move  (row's score vs column; n games per cell)
+                    mcts   alphabeta          tdmcts|rollout=tactical
+mcts                   -       0.300       0.370       0.410
+alphabeta          0.700           -       0.370       0.550
+td                 0.630       0.630           -       0.620
+mcts|rollout=tactical       0.590       0.450       0.380           -
+(n = 50 games per pair)
+
+MEAN SECONDS PER MOVE
+budget          mcts   alphabeta          tdmcts|rollout=tactical
+0.01          0.0100      0.0077      0.0078      0.0101
+0.1           0.1005      0.0685      0.0691      0.1002
+
+wrote plots to results/timed/

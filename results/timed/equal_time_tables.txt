@@ -1,0 +1,25 @@
+OVERALL SCORE (mean over all games played)
+budget          mcts   alphabeta          td
+0.01           0.240       0.550       0.710
+0.1            0.405       0.520       0.575
+
+HEAD-TO-HEAD @ 0.01 nodes  (row's score vs column; n games per cell)
+                    mcts   alphabeta          td
+mcts                   -       0.280       0.200
+alphabeta          0.720           -       0.380
+td                 0.800       0.620           -
+(n = 50 games per pair)
+
+HEAD-TO-HEAD @ 0.1 nodes  (row's score vs column; n games per cell)
+                    mcts   alphabeta          td
+mcts                   -       0.420       0.390
+alphabeta          0.580           -       0.460
+td                 0.610       0.540           -
+(n = 50 games per pair)
+
+MEAN SECONDS PER MOVE
+budget          mcts   alphabeta          td
+0.01          0.0105      0.0080      0.0080
+0.1           0.1007      0.0690      0.0705
+
+wrote plots to results/timed/

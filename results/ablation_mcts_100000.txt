@@ -1,0 +1,12 @@
+MCTS score vs hand-built alpha-beta at the same node budget (20 games per cell, openings 500..509).
+Rows: rollout policy / UCT exploration constant c.  Cell: score +/- 95% half-width.
+
+config                               100,000
+c=0.5,rollout=random           0.55 +/- 0.22
+c=1.0,rollout=random           0.55 +/- 0.22
+c=1.4,rollout=random           0.35 +/- 0.21
+c=2.0,rollout=random           0.35 +/- 0.21
+c=0.5,rollout=tactical         0.78 +/- 0.18
+c=1.0,rollout=tactical         0.72 +/- 0.19
+c=1.4,rollout=tactical         0.65 +/- 0.21
+c=2.0,rollout=tactical         0.68 +/- 0.20

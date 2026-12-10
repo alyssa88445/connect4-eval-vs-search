@@ -1,0 +1,24 @@
+Learned-evaluation alpha-beta at depth d (rows) vs hand-built alpha-beta at depth e (columns).
+Cell = score of the learned agent (40 games per cell, both seats, openings 500..519); 95% half-width about +/-0.10-0.14.
+
+d \ e          1       2       3       4       5       6       7
+1           0.72    0.28    0.41    0.26    0.23    0.23    0.09
+2           0.91    0.59    0.62    0.53    0.34    0.47    0.19
+3           0.88    0.56    0.64    0.53    0.40    0.46    0.31
+4           0.93    0.69    0.79    0.60    0.56    0.47    0.40
+5           0.93    0.75    0.91    0.71    0.64    0.61    0.51
+6           0.97    0.72    0.76    0.68    0.59    0.55    0.54
+7           0.93    0.85    0.90    0.72    0.70    0.71    0.61
+
+Equivalent hand-eval depth: for each learned-eval depth d, the depth e at which the score crosses 0.5
+(linear interpolation between neighbouring columns; '<1' / '>max' if it never crosses)
+  learned depth 1  ~  hand depth 1.5
+  learned depth 2  ~  hand depth 4.1
+  learned depth 3  ~  hand depth 4.2
+  learned depth 4  ~  hand depth 5.7
+  learned depth 5  ~  hand depth >7
+  learned depth 6  ~  hand depth >7
+  learned depth 7  ~  hand depth >7
+
+Same-depth scores (learned vs hand): d=1: 0.72, d=2: 0.59, d=3: 0.64, d=4: 0.60, d=5: 0.64, d=6: 0.55, d=7: 0.61
+Mean same-depth score 0.62
