@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 results/*.csv
 solver/c4solve
+results/timed/*.csv
+results/extra/*.csv

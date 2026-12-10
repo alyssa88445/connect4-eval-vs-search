@@ -19,15 +19,24 @@ EVAL_SCALE = 1000        # integer score returned to alpha-beta: round(1000 * V)
 
 
 class LinearEvaluator:
-    def __init__(self, weights: list[float] | None = None):
+    """`mask` (optional, 17 numbers of 0/1) switches features off for ablations: a masked feature
+    is always 0, so its weight never receives a gradient and never affects the value."""
+
+    def __init__(self, weights: list[float] | None = None, mask: list[float] | None = None):
         self.w = list(weights) if weights is not None else [0.0] * N_FEATURES
         assert len(self.w) == N_FEATURES
+        self.mask = list(mask) if mask is not None else None
+        assert self.mask is None or len(self.mask) == N_FEATURES
+
+    def phi(self, state: State) -> list[float]:
+        f = features(state)
+        return f if self.mask is None else [a * m for a, m in zip(f, self.mask)]
 
     def value_from_features(self, phi: list[float]) -> float:
         return math.tanh(sum(a * b for a, b in zip(self.w, phi)))
 
     def value(self, state: State) -> float:
-        return self.value_from_features(features(state))
+        return self.value_from_features(self.phi(state))
 
     def __call__(self, state: State) -> int:
         """Drop-in replacement for heuristic.evaluate (used by AlphaBetaAgent)."""
@@ -36,16 +45,17 @@ class LinearEvaluator:
     # ---- persistence ----
     def save(self, path: str, meta: dict | None = None) -> None:
         with open(path, "w") as f:
-            json.dump({"weights": self.w, "meta": meta or {}}, f, indent=1)
+            json.dump({"weights": self.w, "mask": self.mask, "meta": meta or {}}, f, indent=1)
 
     @classmethod
     def load(cls, path: str) -> "LinearEvaluator":
         with open(path) as f:
-            return cls(json.load(f)["weights"])
+            d = json.load(f)
+        return cls(d["weights"], d.get("mask"))
 
 
 def train(n_games: int, alpha: float = 0.02, lam: float = 0.7, epsilon: float = 0.1,
-          seed: int = 0, init: list[float] | None = None,
+          seed: int = 0, init: list[float] | None = None, mask: list[float] | None = None,
           log_every: int = 0, log: Callable[[str], None] = print) -> LinearEvaluator:
     """Self-play TD(lambda).
 
@@ -57,7 +67,7 @@ def train(n_games: int, alpha: float = 0.02, lam: float = 0.7, epsilon: float = 
     The policy is epsilon-greedy on the one-ply value of the resulting position.
     """
     rng = random.Random(seed)
-    ev = LinearEvaluator(init)
+    ev = LinearEvaluator(init, mask)
     n_feat = len(ev.w)
     recent_abs_delta = 0.0
     recent_moves = 0
@@ -65,7 +75,7 @@ def train(n_games: int, alpha: float = 0.02, lam: float = 0.7, epsilon: float = 
 
     for g in range(1, n_games + 1):
         state = State()
-        phi = features(state)
+        phi = ev.phi(state)
         v = ev.value_from_features(phi)
         e = [0.0] * n_feat
         while True:
@@ -80,7 +90,7 @@ def train(n_games: int, alpha: float = 0.02, lam: float = 0.7, epsilon: float = 
                 elif child.is_terminal():
                     options.append((0.0, col, child, None, None))
                 else:
-                    cphi = features(child)
+                    cphi = ev.phi(child)
                     cv = ev.value_from_features(cphi)
                     options.append((-cv, col, child, cphi, cv))   # value for the mover = -value for opponent
             if rng.random() < epsilon:

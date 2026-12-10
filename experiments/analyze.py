@@ -21,10 +21,12 @@ path = sys.argv[1] if len(sys.argv) > 1 else "results/tournament.csv"
 outdir = os.path.dirname(path) or "."
 rows = list(csv.DictReader(open(path)))
 for r in rows:
-    r["budget"] = int(r["budget"])
+    r["budget"] = int(r["budget"]) if r["budget"].isdigit() else float(r["budget"])
     r["outcome"] = int(r["outcome"])
 
 budgets = sorted({r["budget"] for r in rows})
+TIMED = any(isinstance(b, float) for b in budgets)          # float budgets = seconds per move
+UNIT = "seconds per move" if TIMED else "node budget per move"
 agents = sorted({r["first"] for r in rows} | {r["second"] for r in rows})
 ORDER = ["random", "mcts", "alphabeta", "td"]
 agents.sort(key=lambda a: ORDER.index(a) if a in ORDER else 99)
@@ -75,7 +77,7 @@ for b in budgets:
     print(str(b).ljust(8) + "".join(f"{overall[b, a][0]:12.3f}" for a in agents))
 print()
 for b in budgets:
-    print(f"HEAD-TO-HEAD @ {b} nodes  (row's score vs column; n games per cell)")
+    print(f"HEAD-TO-HEAD @ {b} {"s/move" if TIMED else "nodes"}  (row's score vs column; n games per cell)")
     print("".ljust(12) + "".join(c.rjust(12) for c in agents))
     for a in agents:
         line = a.ljust(12)
@@ -96,7 +98,7 @@ for a in agents:
     es = [overall[b, a][1] for b in budgets]
     ax.errorbar(budgets, ys, yerr=es, marker="o", capsize=3, label=a)
 ax.set_xscale("log")
-ax.set_xlabel("node budget per move")
+ax.set_xlabel(UNIT)
 ax.set_ylabel("tournament score (win = 1, draw = 0.5)")
 ax.set_title("Strength vs compute budget")
 ax.axhline(0.5, color="gray", lw=0.8, ls=":")
@@ -111,7 +113,7 @@ for ax, b in zip(axes[0], budgets):
     im = ax.imshow(grid, vmin=0, vmax=1, cmap="RdYlGn")
     ax.set_xticks(range(len(agents)), agents, rotation=45, ha="right", fontsize=8)
     ax.set_yticks(range(len(agents)), agents, fontsize=8)
-    ax.set_title(f"{b} nodes", fontsize=10)
+    ax.set_title((f"{b} s/move" if TIMED else f"{b} nodes"), fontsize=10)
     for i in range(len(agents)):
         for j in range(len(agents)):
             if i != j:
@@ -127,9 +129,9 @@ for a in agents:
     ax.plot(budgets, [secs[b, a][0] / secs[b, a][1] for b in budgets], marker="o", label=a)
 ax.set_xscale("log")
 ax.set_yscale("log")
-ax.set_xlabel("node budget per move")
+ax.set_xlabel(UNIT)
 ax.set_ylabel("mean seconds per move")
-ax.set_title("Wall-clock cost of an equal node budget")
+ax.set_title("Wall-clock used under a time limit" if TIMED else "Wall-clock cost of an equal node budget")
 ax.legend()
 fig.tight_layout()
 fig.savefig(os.path.join(outdir, "seconds_per_move.png"), dpi=160)

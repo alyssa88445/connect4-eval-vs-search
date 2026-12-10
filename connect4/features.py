@@ -22,6 +22,24 @@ from .heuristic import WINDOWS
 
 N_FEATURES = 17
 
+# Feature groups, used for ablations (see LinearEvaluator's `mask`).
+FEATURE_GROUPS = {
+    "windows": range(0, 6),
+    "columns": range(6, 10),
+    "parity": range(10, 14),
+    "playable": range(14, 16),
+    "bias": range(16, 17),
+}
+
+
+def mask_without(*groups: str) -> list[float]:
+    """1/0 mask over the 17 features with the named groups switched off."""
+    for g in groups:
+        if g not in FEATURE_GROUPS:
+            raise ValueError(f"unknown feature group {g!r}; choose from {list(FEATURE_GROUPS)}")
+    off = {i for g in groups for i in FEATURE_GROUPS[g]}
+    return [0.0 if i in off else 1.0 for i in range(N_FEATURES)]
+
 BOARD = sum(COLUMN)                          # the 42 real cells (no sentinel bits)
 BOTTOM_ALL = sum(BOTTOM)
 

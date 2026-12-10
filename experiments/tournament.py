@@ -7,6 +7,8 @@ Fairness / variance control
   * every pair plays each of N random openings (first 4 plies chosen at random) TWICE,
     once with each agent moving first, so seat advantage cancels
   * both agents get a fresh Budget(node_limit=B) for every move
+    (or Budget(time_limit=T) with --time-limits, for an equal wall-clock comparison)
+  * agent keys accept options, e.g. 'alphabeta|depth=3', 'mcts|c=0.5,rollout=tactical', 'td:path.json|depth=3'
   * games run in parallel worker processes
 """
 from __future__ import annotations
@@ -31,19 +33,41 @@ TD_WEIGHTS = os.path.join("data", "td_weights.json")
 OPENING_PLIES = 4
 
 
+def parse_spec(key: str) -> tuple[str, dict]:
+    """'kind[:path][|opt=val,opt=val]'  ->  ('kind[:path]', {opt: val}).  Values are ints, floats or strings."""
+    base, _, opts = key.partition("|")
+    out = {}
+    for item in filter(None, opts.split(",")):
+        k, _, v = item.partition("=")
+        for conv in (int, float, str):
+            try:
+                out[k] = conv(v)
+                break
+            except ValueError:
+                pass
+    return base, out
+
+
 def build_agent(key: str, seed: int) -> Agent:
-    if key == "random":
+    """Agent keys: random | alphabeta | mcts | mcts-tactical | td | td:<weights.json>,
+    each optionally followed by |opt=val,... :  depth=N (alpha-beta/td), c=<float> and rollout=<random|tactical> (mcts)."""
+    base, o = parse_spec(key)
+    if base == "random":
         return RandomAgent(seed=seed)
-    if key == "alphabeta":
-        return AlphaBetaAgent(name="alphabeta")
-    if key == "mcts":
-        return MCTSAgent(exploration=1.4, rollout="random", seed=seed, name="mcts")
-    if key == "mcts-tactical":
-        return MCTSAgent(exploration=1.4, rollout="tactical", seed=seed, name="mcts-tactical")
-    if key == "td" or key.startswith("td:"):          # "td" = data/td_weights.json, "td:<path>" = that file
-        path = TD_WEIGHTS if key == "td" else key[3:]
-        return AlphaBetaAgent(evaluator=LinearEvaluator.load(path), name="td-alphabeta")
+    if base == "alphabeta":
+        return AlphaBetaAgent(max_depth=o.get("depth"), name=key)
+    if base in ("mcts", "mcts-tactical"):
+        rollout = o.get("rollout", "tactical" if base == "mcts-tactical" else "random")
+        return MCTSAgent(exploration=float(o.get("c", 1.4)), rollout=rollout, seed=seed, name=key)
+    if base == "td" or base.startswith("td:"):      # "td" = data/td_weights.json, "td:<path>" = that file
+        path = TD_WEIGHTS if base == "td" else base[3:]
+        return AlphaBetaAgent(max_depth=o.get("depth"), evaluator=LinearEvaluator.load(path), name=key)
     raise ValueError(f"unknown agent {key!r}")
+
+
+def make_budget(b) -> Budget:
+    """int = node limit per move; float = wall-clock limit (seconds) per move."""
+    return Budget(time_limit=b) if isinstance(b, float) else Budget(node_limit=b)
 
 
 def opening(idx: int) -> State:
@@ -76,7 +100,7 @@ def run_game(job):
     budget, first_key, second_key, idx = job
     first = Timed(build_agent(first_key, seed=idx * 2))
     second = Timed(build_agent(second_key, seed=idx * 2 + 1))
-    result = play_game(first, second, lambda: Budget(node_limit=budget), start=opening(idx))
+    result = play_game(first, second, lambda: make_budget(budget), start=opening(idx))
     return {
         "budget": budget, "first": first_key, "second": second_key, "opening": idx,
         "outcome": result.outcome, "plies": len(result.moves),
@@ -87,17 +111,20 @@ def run_game(job):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--budgets", type=int, nargs="+", default=[1000])
+    ap.add_argument("--budgets", type=int, nargs="+", default=[])
+    ap.add_argument("--time-limits", type=float, nargs="+", default=[],
+                    help="seconds per move (equal wall-clock instead of equal nodes; not exactly reproducible)")
     ap.add_argument("--openings", type=int, default=10)
+    ap.add_argument("--first-opening", type=int, default=0, help="use openings first..first+openings-1")
     ap.add_argument("--agents", nargs="+", default=["alphabeta", "mcts"])
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--out", default="results/tournament.csv")
     args = ap.parse_args()
 
     jobs = []
-    for budget in args.budgets:
+    for budget in args.budgets + args.time_limits:
         for a, b in itertools.combinations(args.agents, 2):
-            for idx in range(args.openings):
+            for idx in range(args.first_opening, args.first_opening + args.openings):
                 jobs.append((budget, a, b, idx))
                 jobs.append((budget, b, a, idx))
     # longest jobs first keeps the worker pool busy
