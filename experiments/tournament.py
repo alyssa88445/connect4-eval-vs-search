@@ -117,13 +117,17 @@ def main() -> None:
     ap.add_argument("--openings", type=int, default=10)
     ap.add_argument("--first-opening", type=int, default=0, help="use openings first..first+openings-1")
     ap.add_argument("--agents", nargs="+", default=["alphabeta", "mcts"])
+    ap.add_argument("--challengers", nargs="+", default=[],
+                    help="if given, only these agents play each of --agents (no games among --agents or among challengers)")
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--out", default="results/tournament.csv")
     args = ap.parse_args()
 
     jobs = []
     for budget in args.budgets + args.time_limits:
-        for a, b in itertools.combinations(args.agents, 2):
+        pairs = (list(itertools.product(args.challengers, args.agents)) if args.challengers
+                 else list(itertools.combinations(args.agents, 2)))
+        for a, b in pairs:
             for idx in range(args.first_opening, args.first_opening + args.openings):
                 jobs.append((budget, a, b, idx))
                 jobs.append((budget, b, a, idx))

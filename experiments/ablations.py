@@ -261,6 +261,62 @@ def td_ablation(args) -> None:
     fig.tight_layout()
     fig.savefig("results/ablation_td.png", dpi=160)
 
+# ---------------------------------------------------------------- 4. re-validation on fresh openings and fresh seeds
+def revalidate(args) -> None:
+    """Compare feature variants on openings never used to choose them.
+    Seeds below --seen were already used in the `td` study (seen seeds, fresh openings);
+    seeds from --seen up are trained here (fresh seeds AND fresh openings)."""
+    outdir = "data/td_ablation"
+    os.makedirs(outdir, exist_ok=True)
+    seeds = list(range(args.seeds))
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        list(pool.map(train_one, [(v, s, args.games, outdir) for v in args.variants for s in seeds], chunksize=1))
+    rng = range(args.first_opening, args.first_opening + args.openings)
+    jobs = []
+    for b in args.budgets:
+        for v in args.variants:
+            for s in seeds:
+                jobs += versus(b, f"td:{outdir}/{v}_s{s}.json", "alphabeta", rng)
+    rows = play_all(jobs, args.workers, "revalidate")
+    write_csv("results/revalidate.csv", rows)
+
+    def seed_score(v, s, b):
+        k = f"td:{outdir}/{v}_s{s}.json"
+        return sum(pts(r, k) for r in rows if r["budget"] == b and k in (r["first"], r["second"])) / (2 * args.openings)
+
+    groups = {"seen seeds (0-%d)" % (args.seen - 1): [s for s in seeds if s < args.seen],
+              "fresh seeds (%d-%d)" % (args.seen, args.seeds - 1): [s for s in seeds if s >= args.seen],
+              "all seeds": seeds}
+    lines = [f"Re-validation on openings {args.first_opening}..{args.first_opening + args.openings - 1} (never used for any selection), "
+             f"{2 * args.openings} games per (variant, seed, budget) vs hand alpha-beta.",
+             f"Seeds < {args.seen} were used in the earlier ablation (variant chosen with openings 500+); seeds >= {args.seen} are new.", ""]
+    for b in args.budgets:
+        lines.append(f"-- {b:,} nodes per move --")
+        lines.append("group".ljust(22) + "variant".ljust(13) + "mean    sd   min   max   | paired diff vs first variant (mean +/- 1.96 se)")
+        for g, gs in groups.items():
+            if not gs:
+                continue
+            base = None
+            for v in args.variants:
+                xs = [seed_score(v, s, b) for s in gs]
+                m = sum(xs) / len(xs)
+                sd = statistics.stdev(xs) if len(xs) > 1 else float("nan")
+                diff = ""
+                if base is None:
+                    base = xs
+                else:
+                    d = [a - c for a, c in zip(xs, base)]
+                    dm = sum(d) / len(d)
+                    dse = statistics.stdev(d) / math.sqrt(len(d)) if len(d) > 1 else float("nan")
+                    diff = f"{dm:+.2f} +/- {1.96 * dse:.2f}"
+                lines.append(g.ljust(22) + v.ljust(13) + f"{m:.2f}  {sd:.2f}  {min(xs):.2f}  {max(xs):.2f}   {diff}")
+        lines.append("")
+    lines.append("Per-seed scores:")
+    for b in args.budgets:
+        for v in args.variants:
+            lines.append(f"  {b:>6,} {v:<11} " + " ".join(f"{seed_score(v, s, b):.2f}" for s in seeds))
+    tee("results/revalidate.txt", "\n".join(lines))
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -286,6 +342,16 @@ def main() -> None:
     t.add_argument("--seeds", type=int, default=3)
     t.add_argument("--games", type=int, default=30_000)
     t.set_defaults(fn=td_ablation)
+
+    r = sub.add_parser("revalidate", parents=[common])
+    r.add_argument("--variants", nargs="+", default=["full", "no_columns"], choices=list(VARIANTS))
+    r.add_argument("--budgets", type=int, nargs="+", default=[1000, 10000])
+    r.add_argument("--openings", type=int, default=30)
+    r.add_argument("--first-opening", type=int, default=1000)
+    r.add_argument("--seeds", type=int, default=16)
+    r.add_argument("--seen", type=int, default=8)
+    r.add_argument("--games", type=int, default=30_000)
+    r.set_defaults(fn=revalidate)
 
     args = ap.parse_args()
     os.makedirs("results", exist_ok=True)
