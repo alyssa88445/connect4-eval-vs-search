@@ -1,0 +1,26 @@
+Re-validation on openings 1000..1029 (never used for any selection), 60 games per (variant, seed, budget) vs hand alpha-beta.
+Seeds < 8 were used in the earlier ablation (variant chosen with openings 500+); seeds >= 8 are new.
+
+-- 1,000 nodes per move --
+group                 variant      mean    sd   min   max   | paired diff vs first variant (mean +/- 1.96 se)
+seen seeds (0-7)      full         0.57  0.09  0.42  0.65   
+seen seeds (0-7)      no_columns   0.69  0.06  0.60  0.75   +0.12 +/- 0.05
+fresh seeds (8-15)    full         0.54  0.11  0.36  0.64   
+fresh seeds (8-15)    no_columns   0.69  0.02  0.66  0.72   +0.15 +/- 0.08
+all seeds             full         0.55  0.10  0.36  0.65   
+all seeds             no_columns   0.69  0.04  0.60  0.75   +0.14 +/- 0.05
+
+-- 10,000 nodes per move --
+group                 variant      mean    sd   min   max   | paired diff vs first variant (mean +/- 1.96 se)
+seen seeds (0-7)      full         0.52  0.12  0.32  0.62   
+seen seeds (0-7)      no_columns   0.63  0.06  0.55  0.71   +0.11 +/- 0.07
+fresh seeds (8-15)    full         0.53  0.14  0.26  0.65   
+fresh seeds (8-15)    no_columns   0.63  0.04  0.57  0.71   +0.09 +/- 0.11
+all seeds             full         0.53  0.13  0.26  0.65   
+all seeds             no_columns   0.63  0.05  0.55  0.71   +0.10 +/- 0.06
+
+Per-seed scores:
+   1,000 full        0.65 0.46 0.62 0.58 0.65 0.58 0.42 0.60 0.56 0.61 0.38 0.64 0.59 0.57 0.36 0.59
+   1,000 no_columns  0.75 0.69 0.74 0.72 0.68 0.60 0.62 0.74 0.68 0.67 0.71 0.66 0.72 0.68 0.70 0.71
+  10,000 full        0.60 0.33 0.58 0.54 0.62 0.58 0.32 0.59 0.57 0.62 0.26 0.64 0.50 0.65 0.41 0.60
+  10,000 no_columns  0.65 0.55 0.69 0.57 0.71 0.66 0.60 0.58 0.62 0.61 0.71 0.57 0.62 0.62 0.59 0.67
