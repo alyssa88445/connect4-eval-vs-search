@@ -5,3 +5,6 @@ results/*.csv
 solver/c4solve
 results/timed/*.csv
 results/extra/*.csv
+results/no_columns/*.csv
+results/tt/*.csv
+results/seed_analysis.csv

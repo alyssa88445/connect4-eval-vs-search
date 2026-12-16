@@ -50,18 +50,18 @@ def parse_spec(key: str) -> tuple[str, dict]:
 
 def build_agent(key: str, seed: int) -> Agent:
     """Agent keys: random | alphabeta | mcts | mcts-tactical | td | td:<weights.json>,
-    each optionally followed by |opt=val,... :  depth=N (alpha-beta/td), c=<float> and rollout=<random|tactical> (mcts)."""
+    each optionally followed by |opt=val,... :  depth=N and tt=1 (alpha-beta/td; tt = transposition table), c=<float> and rollout=<random|tactical> (mcts)."""
     base, o = parse_spec(key)
     if base == "random":
         return RandomAgent(seed=seed)
     if base == "alphabeta":
-        return AlphaBetaAgent(max_depth=o.get("depth"), name=key)
+        return AlphaBetaAgent(max_depth=o.get("depth"), name=key, use_tt=bool(o.get("tt", 0)))
     if base in ("mcts", "mcts-tactical"):
         rollout = o.get("rollout", "tactical" if base == "mcts-tactical" else "random")
         return MCTSAgent(exploration=float(o.get("c", 1.4)), rollout=rollout, seed=seed, name=key)
     if base == "td" or base.startswith("td:"):      # "td" = data/td_weights.json, "td:<path>" = that file
         path = TD_WEIGHTS if base == "td" else base[3:]
-        return AlphaBetaAgent(max_depth=o.get("depth"), evaluator=LinearEvaluator.load(path), name=key)
+        return AlphaBetaAgent(max_depth=o.get("depth"), evaluator=LinearEvaluator.load(path), name=key, use_tt=bool(o.get("tt", 0)))
     raise ValueError(f"unknown agent {key!r}")
 
 

@@ -25,6 +25,6 @@
   "epsilon": 0.1,
   "seed": 0,
   "log_every": 10000,
-  "out": "data/sweep/a0.02_l0.0.json"
+  "out": "data/td_weights.json"
  }
 }

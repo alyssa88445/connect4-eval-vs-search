@@ -13,7 +13,7 @@ import random
 from typing import Callable
 
 from .features import N_FEATURES, features
-from .game import State
+from .game import MOVE_ORDER, State
 
 EVAL_SCALE = 1000        # integer score returned to alpha-beta: round(1000 * V)
 
@@ -123,5 +123,93 @@ def train(n_games: int, alpha: float = 0.02, lam: float = 0.7, epsilon: float = 
                 f"first/second/draw={results[1]}/{results[-1]}/{results[0]}  "
                 f"w={[round(x, 2) for x in ev.w]}")
             recent_abs_delta, recent_moves = 0.0, 0
+            results = {1: 0, 0: 0, -1: 0}
+    return ev
+
+
+# ------------------------------------------------------------------------------------------------
+# TDLeaf(lambda): train the evaluation on the positions a SEARCH reaches (Baxter, Tridgell & Weaver 1998)
+# ------------------------------------------------------------------------------------------------
+def _pv_search(ev: LinearEvaluator, state: State, depth: int, alpha: float, beta: float, order):
+    """Depth-limited negamax on the learned value V (floats in [-1, 1]).
+    Returns (value for the player to move, best column, leaf State at the end of the principal variation)."""
+    best, best_col, best_leaf = -2.0, None, None
+    for col in order:
+        if not state.can_play(col):
+            continue
+        child = state.play(col)
+        if child.last_player_won():
+            v, leaf = 1.0, child
+        elif child.is_terminal():
+            v, leaf = 0.0, child
+        elif depth == 1:
+            v, leaf = -ev.value(child), child
+        else:
+            v, _, leaf = _pv_search(ev, child, depth - 1, -beta, -alpha, MOVE_ORDER)
+            v = -v
+        if v > best:
+            best, best_col, best_leaf = v, col, leaf
+        alpha = max(alpha, best)
+        if alpha >= beta:
+            break
+    return best, best_col, best_leaf
+
+
+def train_tdleaf(n_games: int, depth: int = 2, alpha: float = 0.02, lam: float = 0.0, epsilon: float = 0.1,
+                 seed: int = 0, init: list[float] | None = None, mask: list[float] | None = None,
+                 log_every: int = 0, log: Callable[[str], None] = print) -> LinearEvaluator:
+    """Self-play TDLeaf(lambda).  Like train(), but at every position the agent runs a depth-`depth` search with the
+    current evaluation and the TD update uses the PRINCIPAL-VARIATION LEAF of that search instead of the root:
+        l_t = leaf of the search from s_t;   U(l) = V(l) if the first player is to move in l else -V(l)
+        delta_t = U(l_{t+1}) - U(l_t);   e = lam*e + grad U(l_t);   w += alpha * delta_t * e
+    The move played is the search's best move (epsilon-random with probability epsilon).  A terminal leaf has value
+    equal to its true outcome and no gradient.  After the last move the target is the game's true result."""
+    rng = random.Random(seed)
+    ev = LinearEvaluator(init, mask)
+    n_feat = len(ev.w)
+    recent, moves_seen = 0.0, 0
+    results = {1: 0, 0: 0, -1: 0}
+
+    def leaf_info(leaf: State):
+        """(U(leaf) from the first player's view, gradient of U(leaf) w.r.t. w)"""
+        if leaf.is_terminal():
+            return float(leaf.outcome()), [0.0] * n_feat
+        sign = 1.0 if leaf.player_to_move == 0 else -1.0
+        phi = ev.phi(leaf)
+        v = ev.value_from_features(phi)
+        return sign * v, [sign * (1.0 - v * v) * p for p in phi]
+
+    for g in range(1, n_games + 1):
+        state = State()
+        e = [0.0] * n_feat
+        prev = None                                   # (U, grad) of the previous principal-variation leaf
+        while True:
+            order = list(state.legal_moves())
+            rng.shuffle(order)                        # random tie-breaking at the root
+            _, col, leaf = _pv_search(ev, state, depth, -2.0, 2.0, order)
+            u, grad = leaf_info(leaf)
+            if prev is not None:
+                pu, pgrad = prev
+                e = [lam * ei + gi for ei, gi in zip(e, pgrad)]
+                delta = u - pu
+                ev.w = [wi + alpha * delta * ei for wi, ei in zip(ev.w, e)]
+                recent += abs(delta)
+                moves_seen += 1
+                u, grad = leaf_info(leaf)             # re-evaluate the same leaf with the updated weights
+            prev = (u, grad)
+            if rng.random() < epsilon:
+                col = rng.choice(state.legal_moves())
+            state = state.play(col)
+            if state.is_terminal():
+                pu, pgrad = prev
+                e = [lam * ei + gi for ei, gi in zip(e, pgrad)]
+                delta = float(state.outcome()) - pu
+                ev.w = [wi + alpha * delta * ei for wi, ei in zip(ev.w, e)]
+                results[state.outcome()] += 1
+                break
+        if log_every and g % log_every == 0:
+            log(f"game {g:6d}  mean|delta|={recent / max(1, moves_seen):.4f}  "
+                f"first/second/draw={results[1]}/{results[-1]}/{results[0]}")
+            recent, moves_seen = 0.0, 0
             results = {1: 0, 0: 0, -1: 0}
     return ev
