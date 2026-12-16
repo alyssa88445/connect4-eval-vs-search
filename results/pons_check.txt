@@ -1,0 +1,2 @@
+Cross-check of data/solver_positions.csv labels against Pons's online solver, run 2026-12-16:
+50 positions (every 8th), 343 move values compared, 0 mismatches.
