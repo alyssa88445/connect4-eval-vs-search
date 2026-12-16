@@ -1,0 +1,8 @@
+Transposition table at equal node budgets (openings 3000..3024, both seats = 50 games per cell).
+Score of the challenger (the agent with the table) against the opponent; 0.5 = equal.
+
+challenger                        opponent                                     1,000          10,000         100,000
+alphabeta|tt=1                    alphabeta                              0.42 +/-0.13     0.55 +/-0.14     0.66 +/-0.13
+alphabeta|tt=1                    learned:no_columns_s8                  0.34 +/-0.13     0.52 +/-0.13     0.53 +/-0.13
+learned:no_columns_s8|tt=1        alphabeta                              0.70 +/-0.12     0.71 +/-0.13     0.66 +/-0.13
+learned:no_columns_s8|tt=1        learned:no_columns_s8                  0.51 +/-0.12     0.59 +/-0.13     0.61 +/-0.12

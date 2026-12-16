@@ -1,0 +1,35 @@
+285 non-lost positions, 3420 agent decisions on 8 workers
+done in 53s
+
+ACCURACY vs SOLVED POSITIONS (share of moves that keep the position's value)
+budget     alphabetaalphabeta|tt=1td:data/td_ablation/no_columns_s8.json|tt=1td:data/td_ablation/no_columns_s8.json
+1000           0.905       0.905       0.895       0.891
+10000          0.902       0.898       0.919       0.916
+100000         0.905       0.909       0.926       0.919
+
+  immediate-win positions (n = 146)
+  1000           1.000       1.000       1.000       1.000
+  10000          1.000       1.000       1.000       1.000
+  100000         1.000       1.000       1.000       1.000
+
+  must-block positions (n = 34)
+  1000           1.000       1.000       1.000       1.000
+  10000          1.000       1.000       1.000       1.000
+  100000         1.000       1.000       1.000       1.000
+
+  quiet positions (n = 105)
+  1000           0.743       0.743       0.714       0.705
+  10000          0.733       0.724       0.781       0.771
+  100000         0.743       0.752       0.800       0.781
+
+  winning positions (must keep the win), n = 258
+  1000           0.919       0.915       0.907       0.903
+  10000          0.911       0.911       0.930       0.922
+  100000         0.919       0.926       0.938       0.926
+
+  drawn positions (must keep the draw), n = 27
+  1000           0.778       0.815       0.778       0.778
+  10000          0.815       0.778       0.815       0.852
+  100000         0.778       0.741       0.815       0.852
+
+wrote results/tt/solver_eval_tt.csv and results/tt/solver_accuracy.png
